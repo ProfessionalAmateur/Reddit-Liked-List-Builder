@@ -7,15 +7,19 @@ import datetime
 import urllib.request, urllib.error, urllib.parse
 import http.cookiejar
 import json
+import re
 import configparser
 import logging
 import tempfile
 import os
 import argparse
+import sys
+import pdb
 
 # Variables
 hdr = {}
 before_flag = False
+#before_flag = True
 link_value = '' 
 liked_url =  'https://ssl.reddit.com/user/<username>/liked.json?limit=100&<direction>=<link_name>'
 cj = http.cookiejar.CookieJar()
@@ -36,15 +40,20 @@ def parse_input_params():
     parser.add_argument("config_file", help="Configuration file location")
     args = parser.parse_args()
     cfg_file = args.config_file
+    sys.stdout.write("Hello\r")
 
 # Load config file
 def get_config():
-    config = configparser.SafeConfigParser()
+# BA - 9-24-21
+#    config = configparser.SafeConfigParser()
+    config = configparser.ConfigParser()
     config.optionxform(str())
     try:
         config.read(cfg_file)
         return config
     except Exception as e:
+        sys.stdout.write("Load Config\r")
+        sys.stdout.write(str(e))
         logging.error(e)
 
 # Retrieve values from config file
@@ -69,6 +78,8 @@ def load_config_values(config):
         output_format = config.get('OUTPUT','format')
 
     except Exception as e:
+        sys.stdout.write("Load Config Values\r")
+        sys.stdout.write(str(e) + "\r")
         logging.error(e)
 
 # Reddit Login Function
@@ -77,12 +88,16 @@ def login(username, passwd):
               'api_type': 'json',
               'passwd': passwd}
 
-    login_url = urllib.request.Request('https://ssl.reddit.com/api/login/', headers=hdr)
+    login_url = urllib.request.Request('https://ssl.reddit.com/api/login/', headers=hdr)    
+    print(repr(login_url))
     data = urllib.parse.urlencode(values)
-    data_bytes = data.encode('utf-8')
+    data_bytes = data.encode('utf-8')    
     try:
-        response = opener.open(login_url, data_bytes).read()
+        response = opener.open(login_url, data_bytes).read()        
     except Exception as e:
+        logging.error("ERROR: " + str(e) + "\r")
+        sys.stdout.write("Login \r")
+        sys.stdout.write(str(e) + "\r")
         logging.error(e)        
         
 def process_reddit_data():
@@ -93,6 +108,7 @@ def process_reddit_data():
         while (link_value is not None):
             time.sleep(3)
             liked_json = retrieve_liked(username)
+            print(liked_json)
 
             if (before_flag == False):
                 link_value = json.loads(liked_json)["data"]["after"]
@@ -104,18 +120,19 @@ def process_reddit_data():
                 iCounter += 1
                 if (iCounter == 1):
                     write_config_values(titles["data"]["name"])
-
+                
+                print(titles["data"]["url"])
                 if(titles["data"]["subreddit"]==subreddit and titles["data"]["media"] is not None):
                     if (output_format=="embeded"):
                         if ("www.youtube.com" in titles["data"]["url"]):
                            param = get_youtube_param(titles["data"]["url"])
                            param = (param.replace("['","")).replace("']","")
-                           tmpfile.write(bytes('<div class=\'togglevid\'><img class=\'plus-img\' src=\'/images/trans.png\'>' + titles["data"]["title"] + '</div><div class=\'video\'><iframe width=\'420\' height=\'315\' data-src=\'//www.youtube.com/embed/'+ param +'\' frameborder=\'0\' allowfullscreen></iframe></div>\n', 'utf-8' ))
+                           tmpfile.write(bytes('<div class=\'togglevid\'><img class=\'plus-img\' src=\'/images/trans.png\'>' + titles["data"]["title"] + '</div><div class="video" data-src="//www.youtube.com/embed/'+ param +'"></div>\n', 'utf-8' ))
                         
                         elif ("soundcloud" in titles["data"]["url"]):
                             embed_html = get_soundcloud_html(titles["data"]["url"])
-                            embed_html = embed_html.replace('src=','data-src=')
-                            tmpfile.write(bytes('<div class=\'togglevid\'><img class=\'plus-img\' src=\'/images/trans.png\'>'+ titles["data"]["title"] + '</div><div class=\'video\'>'+ embed_html +'</div>\n', 'utf-8' ))
+                            embed_src = re.search(r'src="([^"]+)"', embed_html).group(1)
+                            tmpfile.write(bytes('<div class=\'togglevid\'><img class=\'plus-img\' src=\'/images/trans.png\'>'+ titles["data"]["title"] + '</div><div class="video" data-src="'+ embed_src +'"></div>\n', 'utf-8' ))
                         else:
                             tmpfile.write(bytes('<a href=\''+ titles["data"]["url"] + '\'>' + titles["data"]["title"] + '</a><br/>\n', 'utf-8' ))
                     else:
@@ -123,14 +140,18 @@ def process_reddit_data():
 
     except Exception as e:
         logging.error(e)
+        sys.stdout.write("Process Data \r")
+        sys.stdout.write(str(e))
         
 # Fetch liked content for a user
 def retrieve_liked(username):
     try:
         if(before_flag == True):
             direction = 'before'
+            #direction = 'after'
         else:
             direction = 'after'
+            #direction = 'before'
         repl = {'<username>':username, '<link_name>':link_value, '<direction>':direction}
         url = replace_all(liked_url, repl)
         url =  urllib.request.Request(url, headers=hdr)
@@ -142,6 +163,9 @@ def retrieve_liked(username):
 
 # Write/Update config file
 def write_config_values(before_link):
+    sys.stdout.write("Lwrite_config_values: []\r")
+    logging.error("write_config_values")
+    logging.error(before_link)
     try:
         configVal.set('WAYPOINT', 'beforeLinkName', before_link)
         f = open(cfg_file, 'w')
@@ -216,4 +240,3 @@ load_config_values(configVal)
 login(username, password)
 process_reddit_data()
 write_output()
-

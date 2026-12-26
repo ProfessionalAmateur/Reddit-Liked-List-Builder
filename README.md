@@ -1,6 +1,8 @@
 Reddit Liked List Builder
 =========================
 
+**This project is no longer in use or maintained.** It is kept here for reference. The Python 3 version is the last one I ran; it relies on Reddit's old username and password login, which may no longer work.
+
 Overview
 --------
 As a frequent Reddit user I find a lot of good new music browsing the [electronic music subreddit](http://www.reddit.com/r/electronicmusic) but never had a good way to keep track of it.  Wanting to relisten to a song I had previously liked I needed to browse through my liked history.  However after a week or two any link I upvoted would be buried several pages deep, proving to be kind of a hassle.  
@@ -43,7 +45,7 @@ The first time the script is run it will start with your most recent liked links
 Output
 ------
 
-The HTML file output will contain the last processed date stamp as well as a list of HTML links to media content.  The src attributes have been labeled data-src and will be toggled on the expansion of the div to help speed up performance of the page load.  Example:
+The HTML file output will contain the last processed date stamp as well as a list of HTML links to media content.  In the embeded format each entry is a plain div holding the player's URL in data-src. The iframe is only created when the entry is expanded, which keeps the page load fast even with hundreds of entries.  Example:
 
 **Standard Output Sample**
 
@@ -57,9 +59,9 @@ The HTML file output will contain the last processed date stamp as well as a lis
 **Embeded Output Sample**
 
     <div class='togglevid'><img class="plus-img" src="/images/trans.png">Song 1 - Artist1</div>
-    <div class='video'><iframe width='420' height='315' data-src='//www.youtube.com/embed/XXXXXXXXXX' frameborder='0' allowfullscreen></iframe></div>
+    <div class="video" data-src="//www.youtube.com/embed/XXXXXXXXXX"></div>
     <div class='togglevid'><img class="plus-img" src="/images/trans.png">Song 2 - Artist 2</div>
-    <div class='video'><iframe width="100%" height="166" scrolling="no" frameborder="no" data-src="https://w.soundcloud.com/player/?url=http%3A%2F%2Fapi.soundcloud.com%2Ftracks%XXXXXXXXXX&show_artwork=true"></iframe></div>
+    <div class="video" data-src="https://w.soundcloud.com/player/?url=http%3A%2F%2Fapi.soundcloud.com%2Ftracks%XXXXXXXXXX&show_artwork=true"></div>
 
 
 To-do wishlist
