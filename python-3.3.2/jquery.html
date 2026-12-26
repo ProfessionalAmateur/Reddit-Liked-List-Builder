@@ -1,9 +1,21 @@
-<script type="text/javascript">
+<script>
     $(".togglevid").click(function(){
+        var $video = $(this).next(".video");
         $(this).children("img").toggleClass("plus-img minus-img");
-        $(this).next().toggle("fast");
-        $(this).next().children("iframe").attr("src",$(this).next().children("iframe").attr("data-src"));
-        $(this).next().children("iframe").removeAttr("data-src");
+        if ($video.children("iframe").length) {
+            $video.hide().empty();   // closing also stops playback
+            return;
+        }
+        var src = $video.attr("data-src");
+        var isSoundcloud = src.indexOf("soundcloud.com") !== -1;
+        $("<iframe>", {
+            src: src,
+            width: isSoundcloud ? "100%" : 420,
+            height: isSoundcloud ? 400 : 315,
+            frameborder: 0,
+            allow: "autoplay; encrypted-media; picture-in-picture; fullscreen",
+            allowfullscreen: true
+        }).appendTo($video);
+        $video.show("fast");
     });
-    $(".video").toggle();
 </script>

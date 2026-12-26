@@ -24,4 +24,7 @@
     cursor: hand;
 }
 
-
+/* Entries start collapsed; jquery.html creates the player when one is opened */
+.video {
+    display: none;
+}
